@@ -46,3 +46,6 @@ next-env.d.ts
 
 # Retired docs
 _archive/
+
+# Local video explainers
+/explainers
