@@ -49,3 +49,7 @@ _archive/
 
 # Local video explainers
 /explainers
+
+# local tooling and generated images
+/.claude/
+/generated_images/
