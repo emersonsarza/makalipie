@@ -6,6 +6,11 @@ on:
       - main
       - sandbox
 
+# Both branches deploy into the same folder and container, so run one at a time.
+concurrency:
+  group: vps-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
