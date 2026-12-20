@@ -2,7 +2,7 @@
 
 import { usePublicShop } from "@/components/public-shop-provider";
 import { dropEventAnchor, locationAnchor } from "@/lib/popups/locations";
-import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Minus, Plus, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Plus } from "lucide-react";
 import { BrandSeal } from "@/components/brand-seal";
 import { ThemeLink as Link } from "@/components/site-theme";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -107,7 +107,31 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
   const [placeSelection, setPlaceSelection] = useState(0);
   const pathname = usePathname();
   const toggle = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const mobileNav = useRef<HTMLElement>(null);
+
+  // The top of the phone header slides out of view; its contents shrink to fit what is left.
+  // Its layout height never changes, so the page below does not move.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const tucked = -parseFloat(getComputedStyle(header).top) || 0;
+      const progress = tucked > 0 ? Math.min(1, Math.max(0, -header.getBoundingClientRect().top / tucked)) : 0;
+      header.style.setProperty("--header-shrink", progress.toFixed(3));
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -222,7 +246,7 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
   };
 
   return (
-    <header className="brand-header" onBlur={event => {
+    <header ref={headerRef} className="brand-header" onBlur={event => {
       if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeMobile();
     }}>
       <a href="#main" className="skip-link">
@@ -285,7 +309,7 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
             aria-controls="mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"}
           >
-            {open ? <X /> : <Menu />}
+            <Menu aria-hidden />
           </button>
         </div>
       </div>
@@ -294,11 +318,11 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
       <nav ref={mobileNav} id="mobile-nav" className="mobile-menu" aria-label="Mobile" data-open={open} inert={!open}>
         <div className="mobile-menu-links">
           <Link href="/" aria-current={pathname === "/" ? "page" : undefined} onClick={closeMobile}>
-            Home <ArrowUpRight size={20} aria-hidden />
+            Home
           </Link>
           <Collapsible open={mobilePiesOpen} onOpenChange={setMobilePiesOpen}>
             <CollapsibleTrigger className="mobile-menu-trigger" data-current={piesCurrent ? "" : undefined}>
-              Our pies {mobilePiesOpen ? <Minus size={20} aria-hidden /> : <Plus size={20} aria-hidden />}
+              Our pies <Plus size={20} aria-hidden />
             </CollapsibleTrigger>
             <CollapsibleContent className="mobile-drop-menu">
               <div className="mobile-drop-links">
@@ -314,7 +338,7 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
           </Link>
           <Collapsible open={mobileFindOpen} onOpenChange={setMobileFindOpen}>
             <CollapsibleTrigger className="mobile-menu-trigger" data-current={findCurrent ? "" : undefined}>
-              Find us {mobileFindOpen ? <Minus size={20} aria-hidden /> : <Plus size={20} aria-hidden />}
+              Find us <Plus size={20} aria-hidden />
             </CollapsibleTrigger>
             <CollapsibleContent className="mobile-drop-menu">
               <div className="mobile-drop-links">
@@ -326,7 +350,7 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
             scrollToHash(storyLink.href, pathname, event);
             closeMobile();
           }}>
-            {storyLink.label} <ArrowUpRight size={20} aria-hidden />
+            {storyLink.label}
           </Link>
         </div>
       </nav>

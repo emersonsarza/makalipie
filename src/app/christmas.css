@@ -36,8 +36,8 @@ html[data-site-theme="christmas"] .site-shell {
     background: #6f1e17;
     border-color: #6f1e17;
   }
-  .pie-filters button[aria-pressed="true"],
-  .mobile-category-bar a[aria-current] {
+  .mobile-category-bar { --category-fill: var(--holiday-red); }
+  .pie-filters button[aria-pressed="true"] {
     background: var(--holiday-red);
     border-color: var(--holiday-red);
     color: var(--brand-white);
