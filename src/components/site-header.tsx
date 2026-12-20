@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Plus } from "lucide-react"
 import { BrandSeal } from "@/components/brand-seal";
 import { ThemeLink as Link } from "@/components/site-theme";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useOrderAction } from "@/components/order-dock";
 import { useScrolledDown } from "@/hooks/use-scrolled-down";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type MouseEvent, type RefObject, type SetStateAction } from "react";
@@ -102,6 +103,7 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
   const shop = usePublicShop();
   const [open, setOpen] = useState(false);
   const scrolledDown = useScrolledDown();
+  const { label: orderLabel } = useOrderAction();
   const [keyboardFocus, setKeyboardFocus] = useState(false);
   const [desktopMenu, setDesktopMenu] = useState<"pies" | "find" | null>(null);
   const [mobilePiesOpen, setMobilePiesOpen] = useState(false);
@@ -145,8 +147,14 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
     const header = menu?.parentElement;
     if (!menu || !header) return;
     const viewport = window.visualViewport;
+    const dock = header.parentElement?.querySelector<HTMLElement>(".order-dock");
+    const links = menu.querySelector<HTMLElement>(".mobile-menu-links");
+    if (links) links.scrollTop = 0;
+    if (dock) dock.inert = true;
     const syncHeight = () => {
       const bottom = header.getBoundingClientRect().bottom;
+      // Measure the fixed dock before transforms, so reversing an opening menu stays continuous.
+      if (dock) dock.style.setProperty("--menu-travel", `${bottom + 16 - dock.offsetTop}px`);
       header.style.setProperty("--mobile-menu-height", `${Math.max(0, (viewport?.height ?? window.innerHeight) - bottom)}px`);
     };
     syncHeight();
@@ -154,6 +162,7 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
     window.addEventListener("scroll", syncHeight, { passive: true });
     viewport?.addEventListener("resize", syncHeight);
     return () => {
+      if (dock) dock.inert = false;
       window.removeEventListener("resize", syncHeight);
       window.removeEventListener("scroll", syncHeight);
       viewport?.removeEventListener("resize", syncHeight);
@@ -326,6 +335,9 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
         aria-label="Dismiss menu" tabIndex={-1} onClick={() => { closeMobile(); toggle.current?.focus(); }} />
       <nav ref={mobileNav} id="mobile-nav" className="mobile-menu" aria-label="Mobile" data-open={open} inert={!open}>
         <div className="mobile-menu-links">
+          <Link className="brand-button mobile-menu-order" href="/order" onClick={closeMobile}>
+            <span>{orderLabel}</span> <ArrowRight size={18} aria-hidden />
+          </Link>
           <Link href="/" aria-current={pathname === "/" ? "page" : undefined} onClick={closeMobile}>
             Home
           </Link>
@@ -342,9 +354,6 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
               </div>
             </CollapsibleContent>
           </Collapsible>
-          <Link className="brand-button mobile-menu-order" href="/order" onClick={closeMobile}>
-            Order now <ArrowRight size={20} aria-hidden />
-          </Link>
           <Collapsible open={mobileFindOpen} onOpenChange={setMobileFindOpen}>
             <CollapsibleTrigger className="mobile-menu-trigger" data-current={findCurrent ? "" : undefined}>
               Find us <Plus size={20} aria-hidden />

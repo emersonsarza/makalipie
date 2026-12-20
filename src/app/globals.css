@@ -681,10 +681,11 @@ html:not([data-site-theme="original"]) .brand-seal > .seal-original {
   border-top: 1px solid var(--brand-line);
 }
 .mobile-menu-links .mobile-menu-order {
-  min-height: 48px;
-  margin-block: 8px;
-  padding: 10px 12px;
-  font-size: inherit;
+  justify-content: center;
+  min-height: 52px;
+  margin: 8px -8px;
+  padding: 0 16px;
+  font-size: 15px;
   font-weight: 600;
 }
 .mobile-menu-links svg { flex: none; }
@@ -2820,10 +2821,10 @@ article.location-anchor[data-find-highlight]::after {
     position: fixed;
     inset-inline: 0;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--in-app-bottom, 0px));
-    z-index: 40;
+    z-index: 51;
     height: 52px;
     pointer-events: none;
-    transition: opacity 170ms var(--ease-out), visibility 0s;
+    transition: transform 350ms var(--ease-out), visibility 0s;
   }
   .order-dock[data-cart="true"] { --dock-width: 196px; }
   .order-dock .order-dock-button {
@@ -2862,7 +2863,29 @@ article.location-anchor[data-find-highlight]::after {
   .order-dock[data-compact="true"] .order-dock-button:is(:focus-visible, :active) { opacity: 1; }
   .order-dock[data-compact="true"] svg { width: 0; opacity: 0; }
   .order-dock[data-compact="true"][data-cart="true"] .order-dock-button { padding-inline: 8px; font-size: 14px; }
-  .site-shell:has(#mobile-nav[data-open="true"]) .order-dock { opacity: 0; visibility: hidden; transition-delay: 0s, 170ms; }
+  /* The dock travels above the backdrop, then hands off to the first real menu link. */
+  .site-shell:has(#mobile-nav[data-open="true"]) .order-dock {
+    transform: translateY(var(--menu-travel, 0px));
+    visibility: hidden;
+    transition-delay: 0s, 350ms;
+  }
+  .site-shell:has(.order-dock) .mobile-menu-order { opacity: 0; }
+  .site-shell:has(.order-dock) #mobile-nav[data-open="true"] .mobile-menu-order {
+    opacity: 1;
+    transition: opacity 0s 350ms;
+  }
+  .site-shell:has(#mobile-nav[data-open="true"]) .order-dock[data-compact="true"] .order-dock-button {
+    left: 16px;
+    right: 16px;
+    height: 52px;
+    border-radius: 4px;
+    transform: none;
+    opacity: 1;
+    gap: 12px;
+    padding-inline: 16px;
+    font-size: 15px;
+  }
+  .site-shell:has(#mobile-nav[data-open="true"]) .order-dock[data-compact="true"] svg { width: 18px; opacity: 1; }
   .site-shell:has(#mobile-nav[data-open="true"]) .order-dock-button { pointer-events: none; }
   .site-shell:has(.order-dock) .brand-footer { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px) + var(--in-app-bottom, 0px)); }
   html:has(.order-dock) { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px) + var(--in-app-bottom, 0px)); }
@@ -2876,6 +2899,8 @@ article.location-anchor[data-find-highlight]::after {
   }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .site-shell:has(.order-dock) #mobile-nav[data-open="true"] .mobile-menu-order,
+  .site-shell:has(#mobile-nav[data-open="true"]) .order-dock,
   .order-dock, .order-dock .order-dock-button, .order-dock-button svg { transition: none; }
 }
 
