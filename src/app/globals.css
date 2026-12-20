@@ -1298,6 +1298,10 @@ html:not([data-site-theme="original"]) .brand-seal > .seal-original {
 @media (max-width: 767px) {
   /* Once stuck, the top 22px is off-screen and the contents scale down to fit the rest. */
   .brand-header { --mobile-header-height: 78px; --header-tuck: 22px; top: calc(-1 * var(--header-tuck)); }
+  /* Moving down the page slides it away, and the category chips take its place. */
+  .site-shell:not(.site-shell-checkout) > .brand-header { transition: transform 250ms var(--ease-out); }
+  .site-shell:not(.site-shell-checkout) > .brand-header[data-hidden="true"] { transform: translateY(calc(var(--header-tuck) - 100%)); }
+  .site-shell:has(> .brand-header[data-hidden="true"]) .mobile-category-bar { top: 0; }
   .brand-header .skip-link:focus { top: calc(10px + var(--header-tuck)); }
   .brand-nav > * { transform: translateY(calc(var(--header-shrink, 0) * var(--header-tuck) / 2)); }
   .brand-nav > .brand-lockup {
@@ -1385,6 +1389,8 @@ html:not([data-site-theme="original"]) .brand-seal > .seal-original {
     #mobile-nav.mobile-menu,
     .mobile-menu-backdrop,
     .mobile-drop-menu { transition: none; transform: none; }
+    .site-shell:not(.site-shell-checkout) > .brand-header,
+    .site-shell .mobile-category-bar { transition: none; }
     .nav-toggle svg path,
     .mobile-menu-trigger svg path:last-child { transition: none; }
   }
@@ -2881,6 +2887,7 @@ article.location-anchor[data-find-highlight]::after {
   .mobile-category-bar {
     position: sticky;
     top: var(--mobile-header-height, 78px);
+    transition: top 250ms var(--ease-out);
     z-index: 30;
     display: flex;
     gap: 6px;

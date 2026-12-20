@@ -261,6 +261,10 @@ export function MobileMenuCategories({ categories, regionRef, preorder }: { cate
         url.hash = target.id;
         if (url.href !== window.location.href) window.history.pushState(null, "", url);
         target.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+        // Moving down hides the header, so the section can stop right below the chips.
+        const bar = barRef.current;
+        const below = target.getBoundingClientRect().top > window.innerHeight / 2;
+        target.style.scrollMarginTop = bar && below ? `${bar.offsetHeight + 12}px` : "";
         target.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
       }}>{category.name}</a>)}
       <span className="mobile-category-backing" aria-hidden="true"><span className="mobile-category-pill" /></span>

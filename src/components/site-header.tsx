@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Plus } from "lucide-react"
 import { BrandSeal } from "@/components/brand-seal";
 import { ThemeLink as Link } from "@/components/site-theme";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useScrolledDown } from "@/hooks/use-scrolled-down";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type MouseEvent, type RefObject, type SetStateAction } from "react";
 
@@ -100,6 +101,8 @@ function NavDrop({
 export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
   const shop = usePublicShop();
   const [open, setOpen] = useState(false);
+  const scrolledDown = useScrolledDown();
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
   const [desktopMenu, setDesktopMenu] = useState<"pies" | "find" | null>(null);
   const [mobilePiesOpen, setMobilePiesOpen] = useState(false);
   const [mobileFindOpen, setMobileFindOpen] = useState(false);
@@ -118,8 +121,11 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const tucked = -parseFloat(getComputedStyle(header).top) || 0;
-      const progress = tucked > 0 ? Math.min(1, Math.max(0, -header.getBoundingClientRect().top / tucked)) : 0;
+      const { top, transform } = getComputedStyle(header);
+      const tucked = -parseFloat(top) || 0;
+      // Ignore the slide in and out, which moves the header without scrolling it.
+      const position = header.getBoundingClientRect().top - (transform === "none" ? 0 : new DOMMatrix(transform).m42);
+      const progress = tucked > 0 ? Math.min(1, Math.max(0, -position / tucked)) : 0;
       header.style.setProperty("--header-shrink", progress.toFixed(3));
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
@@ -246,7 +252,10 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
   };
 
   return (
-    <header ref={headerRef} className="brand-header" onBlur={event => {
+    <header ref={headerRef} className="brand-header" data-hidden={scrolledDown && !open && !keyboardFocus} onFocus={event => {
+      setKeyboardFocus(event.target.matches(":focus-visible"));
+    }} onBlur={event => {
+      setKeyboardFocus(false);
       if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeMobile();
     }}>
       <a href="#main" className="skip-link">
