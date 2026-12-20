@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, Gift, Lock, MapPin, Minus, PackagePlus, Plus, ShoppingBag, StickyNote, Store, Trash2, Truck, Wallet } from "lucide-react";
 import { BrandSeal } from "@/components/brand-seal";
+import { checkoutDepth, dropFlow, reachableStep, regularFlow, sameSchedule, withConfirmation, type Step } from "./navigation";
 import { MobileLineup } from "@/components/mobile-lineup";
 import { AddressLines } from "@/components/address-lines";
 import { ChatLinks } from "@/components/public-shop-provider";
@@ -70,10 +71,6 @@ function choiceLabel(choice: Choice) {
   return choice.sizeLabel ? `${choice.name} · ${choice.sizeLabel}` : choice.name;
 }
 type PriceUpdate = { productId?: string; sizeId?: string; offeringId?: string; id?: string; unitPriceCentavos?: number };
-type Step = "pies" | "schedule" | "details";
-/** Drops stay date-first because each date has its own lineup and stock. */
-const regularFlow: Step[] = ["pies", "schedule", "details"];
-const dropFlow: Step[] = ["schedule", "pies", "details"];
 const stepLabels: Record<Step, { full: string; compact: string; heading: string }> = {
   pies: { full: "Your pies", compact: "Pies", heading: "Choose your pies" },
   schedule: { full: "Schedule", compact: "Schedule", heading: "Schedule" },
@@ -88,20 +85,14 @@ type DeliveryFeeChoice = "" | (typeof deliveryFeeOptions)[number]["value"];
 type ContactErrors = Partial<Record<"name" | "phone" | "delivery-fee" | "address", string>>;
 type StockAdjustment = { name: string; remaining: number };
 
-/** Steps after the first are URL fragments, so Back, Forward, and reload work. Next.js drops custom history state. */
+/** Steps after the first are URL fragments, with a small history marker for safe in-checkout Back navigation. */
 function urlStep(): Step | undefined {
   return regularFlow.find(step => window.location.hash === `#${step}`);
 }
 
-function writeUrlStep(method: "pushState" | "replaceState", flow: Step[], step: Step) {
+function writeUrlStep(method: "pushState" | "replaceState", flow: Step[], step: Step, depth = 0) {
   const { pathname, search } = window.location;
-  window.history[method](null, "", `${pathname}${search}${step === flow[0] ? "" : `#${step}`}`);
-}
-
-function reachableStep(step: Step | undefined, flow: Step[], cart: Cart): Step {
-  if (!step) return flow[0];
-  if (Object.keys(cart.items).length) return step;
-  return flow === dropFlow && step !== "details" ? step : flow[0];
+  window.history[method]({ checkout: { first: flow[0], step, depth } }, "", `${pathname}${search}${step === flow[0] ? "" : `#${step}`}`);
 }
 
 function formatWindow(window?: { starts: string; ends: string } | null) {
@@ -400,8 +391,6 @@ export function Checkout(props: CheckoutProps) {
   const locked = useRef(false);
   const cartRef = useRef(emptyCart);
   const stepRef = useRef(step);
-  /** Earlier steps this visit added to history, so going back never leaves checkout. */
-  const pushedSteps = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController>(null);
@@ -419,7 +408,6 @@ export function Checkout(props: CheckoutProps) {
       const entry = urlStep();
       const restored = reachableStep(entry, flow, loaded);
       setStep(restored);
-      pushedSteps.current = 0;
       if (restored !== (entry ?? flow[0])) writeUrlStep("replaceState", flow, restored);
       if (!entry && requestedProduct && !dropId) requestAnimationFrame(() =>
         document.querySelector("[data-requested=true]")?.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -436,20 +424,20 @@ export function Checkout(props: CheckoutProps) {
     stepRef.current = step;
   }, [savedCart, step]);
   useEffect(() => {
-    const path = window.location.pathname;
+    const path = window.location.pathname + window.location.search;
     const restore = () => {
-      if (window.location.pathname !== path) return;
+      if (window.location.pathname + window.location.search !== path) return;
       const entry = urlStep() ?? flow[0];
       const next = reachableStep(entry, flow, cartRef.current);
       if (next !== entry) writeUrlStep("replaceState", flow, next);
       if (next === stepRef.current) return;
-      pushedSteps.current = Math.max(0, pushedSteps.current + flow.indexOf(next) - flow.indexOf(stepRef.current));
+      stepRef.current = next;
       setStep(next);
       requestAnimationFrame(() => heading.current?.focus());
     };
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [flow]);
+  }, [flow, requestedProduct, requestedSize, locationId, dropId]);
 
   const refresh = useCallback(async () => {
     if (!regular && !dropId) return;
@@ -486,6 +474,22 @@ export function Checkout(props: CheckoutProps) {
   }, [refresh]);
 
   useEffect(() => {
+    if (!regular || !eligibility) return;
+    const now = Date.now();
+    const midnight = Date.parse(eligibility.today + "T00:00:00+08:00") + 86400000;
+    const boundaries = eligibility.dates.find(day => day.date === eligibility.today)?.slots.map(slot => Date.parse(slot.startsAt)) ?? [];
+    const next = Math.min(midnight, ...boundaries.filter(time => time > now));
+    const timer = window.setTimeout(() => void refresh(), Math.max(1000, next - now + 250));
+    return () => window.clearTimeout(timer);
+  }, [regular, eligibility, refresh]);
+
+  useEffect(() => {
+    if (!regular || step !== "schedule") return;
+    const timer = window.setTimeout(() => void refresh(), 0);
+    return () => window.clearTimeout(timer);
+  }, [regular, step, refresh]);
+
+  useEffect(() => {
     if (!drop || drop.status !== "published") return;
     const now = Date.now();
     const next = Math.min(...drop.dates.flatMap(date => [date.orderingOpens, date.orderingCutoff]
@@ -495,21 +499,22 @@ export function Checkout(props: CheckoutProps) {
     return () => window.clearTimeout(timer);
   }, [drop, refresh]);
 
-  function updateCart(next: Cart) {
-    setCart(next);
-    saveCart(locationId, dropId, next);
+  function updateCart(next: Cart, confirm = false) {
+    const updated = dropId ? next : withConfirmation(savedCart, next, confirm);
+    cartRef.current = updated;
+    setCart(updated);
+    saveCart(locationId, dropId, updated);
   }
 
   function goTo(next: Step, focusId?: string) {
-    const distance = flow.indexOf(next) - flow.indexOf(step);
+    const current = stepRef.current;
+    const distance = flow.indexOf(next) - flow.indexOf(current);
+    const depth = checkoutDepth(window.history.state, current, flow);
     if (distance > 0) {
-      pushedSteps.current += 1;
-      writeUrlStep("pushState", flow, next);
-    } else if (distance < 0 && pushedSteps.current >= -distance) {
-      pushedSteps.current += distance;
+      writeUrlStep("pushState", flow, next, distance === 1 ? depth + 1 : 0);
+    } else if (distance < 0 && depth >= -distance) {
       window.history.go(distance);
     } else if (distance < 0) {
-      pushedSteps.current = 0;
       writeUrlStep("replaceState", flow, next);
     }
     stepRef.current = next;
@@ -522,34 +527,29 @@ export function Checkout(props: CheckoutProps) {
   const dates = dropId ? dropDates : eligibility?.dates ?? [];
   const openDates = eligibility?.dates.map(candidate => candidate.date) ?? noDates;
   const datesByItem = eligibleDates(eligibility);
-  const selectedDates = Object.keys(savedCart.items).flatMap(key => datesByItem.get(key)?.length ? [datesByItem.get(key)!] : []);
+  const selectedDates = Object.keys(savedCart.items).map(key => datesByItem.get(key) ?? noDates);
+  const missingDates = selectedDates.some(days => !days.length);
   // Dates that work for everything selected. The server still checks the submitted order.
   const compatibleDates = dropId ? dates.map(candidate => candidate.date) : commonDates(openDates, selectedDates);
-  const dateConflict = !dropId && openDates.length > 0 && selectedDates.length > 0 && !compatibleDates.length;
+  const dateConflict = !dropId && !missingDates && openDates.length > 0 && selectedDates.length > 0 && !compatibleDates.length;
   const staleDate = !dropId && Boolean(eligibility && savedCart.date && Object.keys(savedCart.items).length) && !openDates.includes(savedCart.date);
   const regularDate = savedCart.date && (!eligibility || openDates.includes(savedCart.date)) ? savedCart.date
-    : step !== "pies" && !staleDate && today && compatibleDates.includes(today) ? today : "";
-  const savedDropDate = today && savedCart.date < today && !Object.keys(savedCart.items).length && !Object.keys(savedCart.addons).length
+    : step === "schedule" && !staleDate && today && compatibleDates.includes(today) ? today : "";
+  const savedDropDate = !dropDates.some(day => day.date === savedCart.date) && !Object.keys(savedCart.items).length && !Object.keys(savedCart.addons).length
     ? "" : savedCart.date;
-  const date = !dropId ? regularDate : dates.length === 1 ? dates[0].date
+  const date = !dropId ? regularDate : dates.length === 1 && !savedDropDate ? dates[0].date
     : savedDropDate || dates.find(candidate => candidate.date === today)?.date || "";
   const day = dropDates.find(candidate => candidate.date === date);
   const slots = eligibility?.dates.find(candidate => candidate.date === date)?.slots ?? [];
   const pickup = dropId ? true : branch?.pickupEnabled;
   const delivery = dropId ? Boolean(drop?.deliveryEnabled && day?.dispatch) : branch?.deliveryEnabled;
   const method = !pickup && delivery ? "delivery" : pickup && !delivery ? "pickup" : savedCart.method;
-  const slot = dropId ? "" : slots.length === 1 ? slots[0].id : savedCart.slot;
+  const slot = dropId ? "" : step === "schedule" && slots.length === 1 ? slots[0].id : savedCart.slot;
   const cart: Cart = { ...savedCart, date, method, slot };
-  useEffect(() => {
-    if (!hydrated || pending || !savedCart.date || !date || (savedCart.date === date && savedCart.method === method && savedCart.slot === slot)) return;
-    const normalized = { ...savedCart, date, method, slot };
-    saveCart(locationId, dropId, normalized);
-    void Promise.resolve().then(() => setCart(current => current === savedCart ? normalized : current));
-  }, [savedCart, date, method, slot, dropId, hydrated, locationId, pending]);
   const windowLabel = dropId ? formatWindow(method === "delivery" ? day?.dispatch : day?.pickup) : slots.find(slot => slot.id === cart.slot)?.label ?? "";
   const validDate = compatibleDates.includes(cart.date);
   const validMethod = method === "pickup" ? pickup : delivery;
-  const validWindow = Boolean(validDate && validMethod && windowLabel);
+  const validWindow = Boolean(validDate && validMethod && windowLabel && (step !== "details" || dropId || (savedCart.confirmed && sameSchedule(cart, savedCart))));
   const dropOfferings = day?.offerings ?? [];
   const choices: Choice[] = dropId ? [...dropOfferings].sort((a, b) =>
     Number(b.orderable) - Number(a.orderable) || Number(b.kind === "package") - Number(a.kind === "package"),
@@ -617,11 +617,11 @@ export function Checkout(props: CheckoutProps) {
         return next;
       });
     }
-    updateCart({ ...cart, [group]: values });
+    updateCart({ ...savedCart, [group]: values });
   }
 
   function reviewPrices() {
-    updateCart({ ...cart, items: revised(cart.items, choiceMap), addons: revised(cart.addons, addonMap, "addon:") });
+    updateCart({ ...savedCart, items: revised(cart.items, choiceMap), addons: revised(cart.addons, addonMap, "addon:") });
     setPricesToReview({});
   }
 
@@ -813,6 +813,7 @@ export function Checkout(props: CheckoutProps) {
   const dateError = dropId ? !dates.length ? "No fulfillment dates are available right now."
       : cart.date && !validDate ? "Your saved date is unavailable. Choose a new date." : undefined
     : !openDates.length ? "No fulfillment dates are available right now."
+    : missingDates ? "A selected pie is no longer available. Return to Your pies to review it."
     : dateConflict ? undefined
     : staleDate ? "Your saved date is unavailable. Choose a new date."
     : cart.date && !validDate ? `Not all your pies are available on ${shortDate(cart.date)}. Choose another date.`
@@ -824,11 +825,10 @@ export function Checkout(props: CheckoutProps) {
     ...(delivery ? [{ value: "delivery", label: "Delivery" }] : []),
   ];
   function changeDate(date: string) {
-    const nextSlots = eligibility?.dates.find(candidate => candidate.date === date)?.slots ?? [];
     setScheduleError("");
     setStockAdjustments({});
     setConflictKeys([]);
-    updateCart({ ...cart, date, slot: !date || nextSlots.some(candidate => candidate.id === cart.slot) ? cart.slot : "" });
+    updateCart({ ...cart, date, slot: date && date === savedCart.date ? savedCart.slot : "" });
     void refresh();
   }
   const locationPicker = <div className={`grid gap-4 sm:grid-cols-2 ${styles.controls}`}>
@@ -868,19 +868,13 @@ export function Checkout(props: CheckoutProps) {
   </>;
   const reviewAction = { label: "Submit order", disabled: !readyToOrder || submitting, form: "checkout-submit" };
   const detailsAction = { label: "Continue to your details", disabled: !readyToOrder, onClick: () => {
-    updateCart(cart);
+    updateCart(cart, true);
     goTo("details");
   } };
   const nextAction = dropId
-    ? step === "schedule" ? { label: day?.orderingOpen ? "Choose your pies" : "View the lineup", disabled: !validDate, onClick: () => goTo("pies") } : detailsAction
+    ? step === "schedule" ? { label: day?.orderingOpen ? "Choose your pies" : "View the lineup", disabled: !validDate, onClick: () => { updateCart(cart); goTo("pies"); } } : detailsAction
     : step === "pies" ? { label: "Choose a schedule", disabled: !readyToSchedule, onClick: () => goTo("schedule") } : detailsAction;
   const previousStep = flow[flow.indexOf(step) - 1];
-  const stepActions = <div className={`${styles.actions} ${styles.desktopActions}`}>
-    {previousStep && <Button type="button" variant="ghost" onClick={() => goTo(previousStep)}><ArrowLeft aria-hidden /> Back</Button>}
-    <Button type="button" variant="ghost" className={styles.primary} disabled={nextAction.disabled} onClick={nextAction.onClick}>
-      {nextAction.label} <ArrowRight aria-hidden />
-    </Button>
-  </div>;
   const submitOrder = <Button type="button" variant="ghost" className={`${styles.primary} w-full`} disabled={reviewAction.disabled} onClick={() => {
     const target = document.getElementById(reviewAction.form);
     if (target instanceof HTMLFormElement) {
@@ -901,6 +895,7 @@ export function Checkout(props: CheckoutProps) {
     : refreshError ? "Refresh availability to continue."
     : itemsHint ? `${itemsHint} Use Edit pies and extras.`
     : !validDate ? "Your saved date is unavailable. Use Edit schedule to choose another."
+    : !validWindow && !scheduleHint ? "Use Edit schedule to confirm your date and time."
     : scheduleHint ? `${scheduleHint} Use Edit schedule.`
     : "Ordering is closed for this date. Use Edit schedule to check other dates.";
   const hint = detailsBlocked ?? (refreshError ? "Refresh availability to continue."
@@ -908,6 +903,15 @@ export function Checkout(props: CheckoutProps) {
     : dropId ? step === "schedule" ? validDate ? undefined : scheduleHint : day?.orderingOpen ? itemsHint : undefined
     : step === "schedule" ? itemsHint ?? scheduleHint
     : itemsHint ?? (cart.date && !validDate ? `Not all your pies are available on ${shortDate(cart.date)}. Pick another date next.` : undefined));
+  const stepActions = <div className={styles.desktopActions}>
+    {hint && <p role="status" className="text-sm">{hint}</p>}
+    <div className={styles.actions}>
+      {previousStep && <Button type="button" variant="ghost" onClick={() => goTo(previousStep)}><ArrowLeft aria-hidden /> Back</Button>}
+      <Button type="button" variant="ghost" className={styles.primary} disabled={nextAction.disabled} onClick={nextAction.onClick}>
+        {nextAction.label} <ArrowRight aria-hidden />
+      </Button>
+    </div>
+  </div>;
   const requestedKeys = new Set(requested.map(choice => choice.key));
   const listed = (choice: Choice) => Boolean(dropId) || choice.available || Boolean(cart.items[choice.key]) || requestedKeys.has(choice.key);
   const listedChoices = choices.filter(listed);
@@ -997,6 +1001,7 @@ export function Checkout(props: CheckoutProps) {
             {!dropId && (openDates.length > 0 ? <FulfillmentCalendar label="Need them on a certain day? (optional)" anyDateLabel="Any available date"
               date={cart.date} today={today} dates={openDates} change={changeDate} />
               : eligibility && <p>No fulfillment dates are available right now.</p>)}
+            {staleDate && <p role="status" className="text-sm">Your saved date is unavailable. Choose a new date here or on Schedule.</p>}
             {conflictNotice}
             {dropId && validDate && <div className={`${styles.scheduleStrip} flex flex-wrap items-center justify-between gap-x-3 text-sm`}>
               <p className="flex items-center gap-2"><CalendarDays size={16} className="shrink-0" aria-hidden /> <span>{dateLabel(cart.date)} · {methodLabel}<span className={styles.desktopStepLabel}>{windowLabel && ` · ${windowLabel}`}</span></span></p>
@@ -1087,7 +1092,7 @@ export function Checkout(props: CheckoutProps) {
             {refreshMessage}
             {!validWindow && <InlineError message="Edit your schedule to select an available date and time." />}
             {dropId && validWindow && !day?.orderingOpen && <InlineError message="Ordering is closed for this date." />}
-            <div className={styles.desktopActions}>{submitOrder}</div>
+            <div className={styles.desktopActions}>{detailsBlocked && <p role="status" className="mb-3 text-sm">{detailsBlocked}</p>}{submitOrder}</div>
           </>}
         </aside>
         </div>

@@ -9,6 +9,7 @@ const quantity = z.number().int().min(1).max(99);
 const price = z.number().int().min(0).max(2147483647);
 const entry = z.object({ quantity, price });
 const cartSchema = z.object({
+  confirmed: z.boolean().optional(),
   date: date.or(z.literal("")),
   method,
   slot: slot.or(z.literal("")),
