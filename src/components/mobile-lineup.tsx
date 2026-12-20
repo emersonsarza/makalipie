@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ArrowRight, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useBottomLift } from "@/hooks/use-bottom-lift";
 import { Sheet, SheetTrigger, SheetContent, SheetTitle, SheetDescription, SheetClose } from "@/components/ui/sheet";
 
 export function MobileLineup({ count, amount, totalLabel, fallbackFocus, action, hint, children }: {
@@ -17,34 +18,24 @@ export function MobileLineup({ count, amount, totalLabel, fallbackFocus, action,
   const [open, setOpen] = useState(false);
   const [keyboard, setKeyboard] = useState(false);
   const movingToAction = useRef(false);
+  useBottomLift();
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
     const resize = () => { if (!media.matches) setOpen(false); };
     const viewport = window.visualViewport;
-    const inApp = /Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent);
     const detectKeyboard = () => {
       const field = document.activeElement;
       const typing = field instanceof HTMLElement && (field.matches("input, textarea") || field.isContentEditable);
       setKeyboard(Boolean(typing && viewport && window.innerHeight - viewport.height > 150));
     };
-    const liftBar = () => {
-      const occluded = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
-      document.documentElement.style.setProperty("--in-app-bottom", `${inApp ? Math.max(occluded, 56) : occluded}px`);
-      document.documentElement.classList.toggle("in-app-browser", inApp);
-    };
-    liftBar();
     media.addEventListener("change", resize);
     viewport?.addEventListener("resize", detectKeyboard);
-    viewport?.addEventListener("resize", liftBar);
-    viewport?.addEventListener("scroll", liftBar);
     document.addEventListener("focusin", detectKeyboard);
     const detectAfterBlur = () => queueMicrotask(detectKeyboard);
     document.addEventListener("focusout", detectAfterBlur);
     return () => {
       media.removeEventListener("change", resize);
       viewport?.removeEventListener("resize", detectKeyboard);
-      viewport?.removeEventListener("resize", liftBar);
-      viewport?.removeEventListener("scroll", liftBar);
       document.removeEventListener("focusin", detectKeyboard);
       document.removeEventListener("focusout", detectAfterBlur);
     };

@@ -17,9 +17,9 @@
 .confirmation-action { margin-top: 28px; }
 .order-flavor[id] { scroll-margin-block: 170px 100px; }
 @media (max-width: 767px) {
-  .home-hero { padding-block: 24px 32px; gap: 24px; }
-  .home-hero .hero-copy h1 { margin: 16px 0 18px; }
-  .home-hero .hero-actions { margin: 20px 0 24px; }
+  .home-hero { padding-block: 20px 32px; gap: 20px; }
+  .home-hero .hero-copy h1 { margin: 12px 0 14px; }
+  .home-hero .hero-actions { margin: 18px 0 0; }
   .menu-catalog-page .menu-intro { grid-template-columns: minmax(0, 1fr); padding-block: 24px; gap: 20px; }
   .menu-catalog-page .menu-intro-photo { display: none; }
   .menu-catalog-page .menu-intro > div > p:not(.eyebrow) { line-height: 1.7; }

@@ -40,7 +40,7 @@ export function PieSelection({ items: menuItems }: { items: MenuItem[] }) {
           <h2>Good things come in pies.</h2>
         </div>
         <Link href="/menu" className="text-link">
-          Explore the menu <ArrowUpRight size={18} aria-hidden />
+          View all pies <ArrowUpRight size={18} aria-hidden />
         </Link>
       </div>
       <div className="pie-filters" role="group" aria-label="Filter pies">
@@ -85,7 +85,7 @@ export function PieSelection({ items: menuItems }: { items: MenuItem[] }) {
           For a Tuesday treat. For the whole table. For someone you like.
         </span>
         <Link href="/order">
-          Make it a box <ArrowRight size={17} aria-hidden />
+          Order now <ArrowRight size={17} aria-hidden />
         </Link>
       </div>
     </section>

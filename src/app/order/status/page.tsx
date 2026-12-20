@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function OrderStatusPage() {
-  return <SiteShell showFooterCta={false}><OrderConfirmation /></SiteShell>;
+  return <SiteShell showFooterCta={false} showOrderDock={false}><OrderConfirmation /></SiteShell>;
 }

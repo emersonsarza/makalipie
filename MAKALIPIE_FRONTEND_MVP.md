@@ -21,14 +21,14 @@ These two documents are the only source of truth. Older documents, including `do
 - Home remains focused on the main Cebu shop. Menu always shows the regular Cebu catalog. No global/header location dropdown or geolocation prompt.
 - Featured pies use an owner-ranked list but display only four distinct eligible products. The backend skips unavailable products and fills gaps from eligible Cebu menu order. Do not render empty placeholder slots if fewer than four exist.
 - Seasonal expiry automatically changes the displayed four without deleting the saved ranking. Display product/size photos with the published-theme fallback defined in the backend plan.
-- The header has normal navigation and an Order link. Location is chosen on the Order page; unrelated pages do not carry ordering-location query parameters.
+- The header has normal navigation and an **Order now** link; in the phone menu it sits directly under Our pies. Phone browsing pages also show one floating **Order now** button that shrinks while scrolling down, expands while scrolling up, and reads **View order · N items** when a Cebu cart is saved. It is hidden on Order, on the confirmation, and while the menu is open. On phones, Menu categories are a chip row that stays under the header while browsing pies, ending with a link to the other pie size. Other links to the general Order page use the same label; messaging links say so. Location is chosen on the Order page; unrelated pages do not carry ordering-location query parameters.
 - Use contextual links to view Manila or other drop offerings on Order; do not imply the regular Menu becomes a drop menu.
 
 ### Find us
 
 Order the content as:
 
-1. **Our home in Cebu:** always visible, including address, map, hours, and Order in Cebu. Hours come from admin-managed branch data; replace leftover hardcoded "10am to 8pm" copy.
+1. **Our home in Cebu:** always visible, including address, map, hours, and Order now. Hours come from admin-managed branch data; replace leftover hardcoded "10am to 8pm" copy.
 2. **Pop-ups:** informational events, grouped/labeled by city, with dates, hours, map, and descriptive offerings. Hide after the end date in Manila time (Asia/Manila). Expired pop-ups remain in admin.
 3. **Upcoming drops:** published upcoming/current drops across **all cities**, ordered by next fulfillment date.
 
@@ -46,24 +46,27 @@ Drop cards show city/event name, dates, pickup location, pickup-only or pickup/d
 
 ## 3. Customer ordering process
 
-### Step 1: When and how
+Regular branches go **Your pies → Schedule → Your details**. Drops stay date-first, **Schedule → Your pies → Your details**, because each drop date has its own lineup and stock. Steps after the first are URL fragments (`/order#schedule`), so Back and Forward move one step and reload keeps the step.
 
-**Regular Cebu/branches:** choose fulfillment date, pickup/delivery, and a complete one-hour time slot. Location is already selected at the top of Order, not repeated in the details form. Only enabled fulfillment methods appear. Enter delivery address later.
+### Schedule
+
+**Regular Cebu/branches:** offer only dates that work for every selected pie, then pickup/delivery and a complete one-hour time slot. Location is selected on the first step, not repeated in the details form. Only enabled fulfillment methods appear. Enter delivery address later.
 
 **Drops:** show selected event and date, same-day ordering status, and pickup/delivery choices supported by that drop. Show the single pickup or dispatch window; do not ask for hourly slots. Future dates are preview-only. Pickup is the default; delivery is optional per drop.
 
 Label delivery times **Delivery dispatch window**, explaining that arrival depends on rider availability/travel. The shop arranges delivery. Customer-booked riders count as pickup.
 
-### Step 2: Pies, packages, and extras
+### Your pies: pies, packages, and extras
 
-- Regular ordering: available pies first. At the bottom, an **Unavailable for this date** section is collapsed by default; expanded entries are disabled, explain why, and offer Change date. Globally disabled products and seasonal products with no eligible dates remain hidden.
+- Regular ordering: show every orderable pie without requiring a date, with short notes such as **Fri–Sun only** or **Needs 3 days**. An optional date filter narrows the list; the rest move to a collapsed **Unavailable for this date** section whose entries are disabled, explain why, and offer Show any available date. Globally disabled products and seasonal products with no eligible dates remain hidden.
 - Reuse existing availability presentation/rules where compatible, updated for the backend contract. A mixed regular/preorder cart is allowed if all sizes qualify for the chosen date.
-- Changing date keeps selections and flags incompatible items. Require removing them or choosing another date before continuing; never silently discard them.
+- Changing date keeps selections and flags incompatible items. When no open date suits every selected pie, name the conflicting pies and their dates immediately, and require the customer to remove one before continuing; never silently discard them.
+- A menu link opens this step with that pie highlighted. It does not add it.
 - Drop ordering: show its explicit package/individual offerings. Package cards show component pie photos, names, sizes, and fixed contents, with no substitution controls. Customers can combine packages and individually offered pies.
 - Drop quantities respect the offering's per-order limit and current daily remaining stock. Clearly distinguish a per-order maximum from sold out. Displayed stock may change before submission; do not promise a reservation.
 - Show **Optional extras below the pies/offerings**, within the same step. Use icons and quantity controls. Add-ons belong to the whole order and can be skipped. No pie assignment, text message, or preparation-time UI.
 
-### Step 3: Details, review, and submit
+### Your details: review and submit
 
 - Require customer name and mobile number. Delivery additionally requires address. No email, account creation, or payment-method selector. Payment status is unpaid, paid, or refunded. There is no require-full-payment switch; big-order full payment is handled in chat.
 - Optional order notes, maximum 500 characters. No add-on customization fields.

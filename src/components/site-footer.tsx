@@ -1,7 +1,7 @@
 "use client";
 import { VisibleBranches } from "@/components/customer-policy";
 import { usePublicShop } from "@/components/public-shop-provider";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { BrandSeal } from "@/components/brand-seal";
 import { ThemeLink as Link } from "@/components/site-theme";
 
@@ -19,8 +19,8 @@ export function SiteFooter({ showCta = true }: { showCta?: boolean }) {
               goes a long way.
             </h2>
           </div>
-          <Link href="/order" className="brand-button">
-            Bring home a pie <ArrowUpRight size={18} aria-hidden />
+          <Link href="/order" className="brand-button quiet-on-mobile">
+            Order now <ArrowRight size={18} aria-hidden />
           </Link>
         </div>}
         <div className="footer-links">
@@ -35,7 +35,7 @@ export function SiteFooter({ showCta = true }: { showCta?: boolean }) {
             <p className="eyebrow">TAKE A LOOK</p>
             <Link href="/menu">Our pies</Link>
             <Link href="/#story">Our story</Link>
-            <Link href="/order">Order a pie</Link>
+            <Link href="/order">Order now</Link>
             <Link href="/terms">Terms</Link>
             <Link href="/privacy">Privacy</Link>
             <Link href="/refund">Refund policy</Link>

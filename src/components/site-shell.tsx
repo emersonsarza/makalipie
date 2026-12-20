@@ -1,6 +1,7 @@
 "use client";
 import { usePublicShop } from "@/components/public-shop-provider";
 import { ArrowUpRight } from "lucide-react";
+import { OrderDock } from "@/components/order-dock";
 import { SiteFooter } from "@/components/site-footer";
 import { ThemeLink } from "@/components/site-theme";
 import { SiteHeader } from "@/components/site-header";
@@ -11,6 +12,7 @@ export function SiteShell({
   showBanner = true,
   showFooterCta = true,
   mobileCheckout = false,
+  showOrderDock = !mobileCheckout,
   menuView,
 }: {
   children: React.ReactNode;
@@ -18,6 +20,7 @@ export function SiteShell({
   showBanner?: boolean;
   showFooterCta?: boolean;
   mobileCheckout?: boolean;
+  showOrderDock?: boolean;
   menuView?: "menu" | "preorders";
 }) {
   const shop = usePublicShop();
@@ -28,7 +31,7 @@ export function SiteShell({
         <div className="announcement">
           A little weekend tradition. Buko pie, Friday to Sunday.
           {shop.links.instagramDm && <a href={shop.links.instagramDm} target="_blank" rel="noreferrer">
-            Save me a pie <ArrowUpRight size={14} aria-hidden />
+            Message us <ArrowUpRight size={14} aria-hidden />
           </a>}
         </div>
       )}
@@ -46,6 +49,7 @@ export function SiteShell({
           </nav>
         </footer>
       </> : <SiteFooter showCta={showFooterCta} />}
+      {showOrderDock && <OrderDock />}
     </div>
   );
 }

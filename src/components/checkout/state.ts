@@ -70,6 +70,12 @@ export function loadCart(locationId: string, dropId?: string): Cart {
   return emptyCart;
 }
 
+/** Items and extras saved for a regular branch. Prices are left out because saved ones may be outdated. */
+export function savedCartCount(locationId: string) {
+  const cart = loadCart(locationId);
+  return [...Object.values(cart.items), ...Object.values(cart.addons)].reduce((sum, item) => sum + item.quantity, 0);
+}
+
 export function saveCart(locationId: string, dropId: string | undefined, cart: Cart) {
   try { localStorage.setItem(cartKey(locationId, dropId), JSON.stringify(cartSchema.parse(cart))); } catch {}
 }

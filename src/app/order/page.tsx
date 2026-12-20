@@ -7,11 +7,11 @@ import { OrderScreen, type OrderSearch } from "@/components/order-screen";
 const pageMetadata: Metadata = {
   title: "Order Tarts & Pies in Cebu",
   description:
-    "Choose your branch and date, then order available Makalipie pies for pickup or delivery where offered. Confirm your order in chat; no payment is collected online.",
+    "Choose your Makalipie pies, then pick an available date for pickup or delivery where offered. Confirm your order in chat; no payment is collected online.",
   openGraph: {
     title: "Order Tarts & Pies in Cebu · Makalipie",
     description:
-      "Choose your branch and date, then order available Makalipie pies for pickup or delivery where offered. Confirm your order in chat; no payment is collected online.",
+      "Choose your Makalipie pies, then pick an available date for pickup or delivery where offered. Confirm your order in chat; no payment is collected online.",
     url: "/order",
     type: "website",
     locale: "en_PH",
@@ -21,7 +21,7 @@ const pageMetadata: Metadata = {
     card: "summary_large_image",
     title: "Order Tarts & Pies in Cebu · Makalipie",
     description:
-      "Choose your branch and date, then order available Makalipie pies for pickup or delivery where offered. Confirm your order in chat; no payment is collected online.",
+      "Choose your Makalipie pies, then pick an available date for pickup or delivery where offered. Confirm your order in chat; no payment is collected online.",
   },
   alternates: {
     canonical: "/order",

@@ -2,34 +2,32 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ThemeLink as Link } from "@/components/site-theme";
-import { ArrowRight, ArrowUpRight, List } from "lucide-react";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { ArrowRight } from "lucide-react";
 
 type Category = { id: string; name: string };
 
+/** Phone category links that stay under the header while the pies are on screen. */
 export function MobileMenuCategories({ categories, regionRef, preorder }: { categories: Category[]; regionRef: RefObject<HTMLDivElement | null>; preorder: boolean }) {
   const [currentCategory, setCurrentCategory] = useState("");
-  const [open, setOpen] = useState(false);
-  const navigating = useRef(false);
+  const barRef = useRef<HTMLDivElement>(null);
   const categoryKey = JSON.stringify(categories);
 
   useEffect(() => {
     const region = regionRef.current;
     const page = region?.closest<HTMLElement>(".menu-catalog-page");
     const header = document.querySelector<HTMLElement>(".brand-header");
-    if (!region || !page || !header) return;
+    const bar = barRef.current;
+    if (!region || !page || !bar) return;
     const media = window.matchMedia("(max-width: 767px)");
     const entries = JSON.parse(categoryKey) as Category[];
     let frame = 0;
     const update = () => {
       frame = 0;
-      const headerRect = header.getBoundingClientRect();
-      page.style.setProperty("--mobile-menu-offset", `${headerRect.height + 16}px`);
-      const edge = headerRect.bottom + 16;
-      if (!media.matches) {
-        setOpen(false);
-        return;
-      }
+      if (!media.matches) return;
+      const headerHeight = header?.getBoundingClientRect().height ?? 0;
+      const edge = headerHeight + bar.getBoundingClientRect().height + 12;
+      page.style.setProperty("--mobile-header-height", `${headerHeight}px`);
+      page.style.setProperty("--mobile-menu-offset", `${edge}px`);
       let current = entries[0]?.id ?? "";
       for (const entry of entries) {
         const section = document.getElementById(`menu-${entry.id}`);
@@ -40,7 +38,8 @@ export function MobileMenuCategories({ categories, regionRef, preorder }: { cate
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     const observer = new ResizeObserver(schedule);
     observer.observe(region);
-    observer.observe(header);
+    observer.observe(bar);
+    if (header) observer.observe(header);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     media.addEventListener("change", schedule);
@@ -51,33 +50,34 @@ export function MobileMenuCategories({ categories, regionRef, preorder }: { cate
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       media.removeEventListener("change", schedule);
+      page.style.removeProperty("--mobile-header-height");
       page.style.removeProperty("--mobile-menu-offset");
     };
   }, [categoryKey, regionRef]);
 
-  return <div className="mobile-category-control">
-    <Popover open={open} onOpenChange={next => { if (next) navigating.current = false; setOpen(next); }}>
-      <PopoverTrigger className="mobile-category-trigger"><List size={18} aria-hidden /><span>Categories</span></PopoverTrigger>
-      <PopoverContent side="top" align="end" sideOffset={10} className="mobile-category-popup" finalFocus={() => !navigating.current}>
-        <Link className="mobile-category-switch" href={preorder ? "/menu" : "/menu?view=preorders"} scroll={false} onClick={() => { setOpen(false); }}>
-          <span>{preorder ? "Browse 4-inch pies" : "Browse pre-order pies"}</span><ArrowRight size={16} aria-hidden />
-        </Link>
-        <PopoverTitle className={categories.length ? "mobile-category-label" : "sr-only"}>{categories.length ? "Jump to a category" : "Menu categories"}</PopoverTitle>
-        {categories.length > 0 && <nav aria-label="Menu categories">{categories.map(category => <a key={category.id} href={`#menu-${category.id}`} aria-current={currentCategory === category.id ? "location" : undefined} onClick={event => {
-          event.preventDefault();
-          navigating.current = true;
-          setOpen(false);
-          const target = document.getElementById(`menu-${category.id}`);
-          if (!target) return;
-          const url = new URL(window.location.href);
-          url.hash = `menu-${category.id}`;
-          if (url.href !== window.location.href) window.history.pushState(null, "", url);
-          requestAnimationFrame(() => {
-            target.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
-            target.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-          });
-        }}><span>{category.name}</span><ArrowUpRight size={16} aria-hidden /></a>)}</nav>}
-      </PopoverContent>
-    </Popover>
+  useEffect(() => {
+    const bar = barRef.current;
+    const chip = bar?.querySelector<HTMLElement>("[aria-current]");
+    if (!bar || !chip) return;
+    const barRect = bar.getBoundingClientRect();
+    const chipRect = chip.getBoundingClientRect();
+    if (chipRect.left < barRect.left + 16) bar.scrollLeft += chipRect.left - barRect.left - 16;
+    else if (chipRect.right > barRect.right - 16) bar.scrollLeft += chipRect.right - barRect.right + 16;
+  }, [currentCategory]);
+
+  return <div ref={barRef} className="mobile-category-bar">
+    {categories.length > 0 && <nav aria-label="Menu categories">{categories.map(category => <a key={category.id} href={`#menu-${category.id}`} aria-current={currentCategory === category.id ? "location" : undefined} onClick={event => {
+      event.preventDefault();
+      const target = document.getElementById(`menu-${category.id}`);
+      if (!target) return;
+      const url = new URL(window.location.href);
+      url.hash = `menu-${category.id}`;
+      if (url.href !== window.location.href) window.history.pushState(null, "", url);
+      target.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    }}>{category.name}</a>)}</nav>}
+    <Link className="mobile-category-switch" href={preorder ? "/menu" : "/menu?view=preorders"} scroll={false}>
+      {preorder ? "4-inch pies" : "Pre-orders"} <ArrowRight size={14} aria-hidden />
+    </Link>
   </div>;
 }

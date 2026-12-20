@@ -2,7 +2,7 @@
 
 import { usePublicShop } from "@/components/public-shop-provider";
 import { dropEventAnchor, locationAnchor } from "@/lib/popups/locations";
-import { ArrowUpRight, ChevronDown, Menu, Minus, Plus, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Minus, Plus, X } from "lucide-react";
 import { BrandSeal } from "@/components/brand-seal";
 import { ThemeLink as Link } from "@/components/site-theme";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -269,7 +269,7 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
         </nav>
         <div className="nav-actions">
           <Link className="brand-button nav-order" href="/order">
-            Bring home a pie <ArrowUpRight size={17} aria-hidden />
+            Order now <ArrowRight size={17} aria-hidden />
           </Link>
           <button
             className="nav-toggle"
@@ -309,6 +309,9 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
               </div>
             </CollapsibleContent>
           </Collapsible>
+          <Link className="brand-button mobile-menu-order" href="/order" onClick={closeMobile}>
+            Order now <ArrowRight size={20} aria-hidden />
+          </Link>
           <Collapsible open={mobileFindOpen} onOpenChange={setMobileFindOpen}>
             <CollapsibleTrigger className="mobile-menu-trigger" data-current={findCurrent ? "" : undefined}>
               Find us {mobileFindOpen ? <Minus size={20} aria-hidden /> : <Plus size={20} aria-hidden />}
@@ -324,11 +327,6 @@ export function SiteHeader({ menuView }: { menuView?: "menu" | "preorders" }) {
             closeMobile();
           }}>
             {storyLink.label} <ArrowUpRight size={20} aria-hidden />
-          </Link>
-        </div>
-        <div className="mobile-menu-order">
-          <Link className="brand-button" href="/order" onClick={closeMobile}>
-            Bring home a pie <ArrowUpRight size={20} aria-hidden />
           </Link>
         </div>
       </nav>

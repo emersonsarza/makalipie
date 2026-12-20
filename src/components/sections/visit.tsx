@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { ArrowUpRight, CalendarDays, Clock, MapPin, ShoppingBag, Truck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Clock, MapPin, ShoppingBag, Truck } from "lucide-react";
 import { AddressLines } from "@/components/address-lines";
 import { ThemeLink as Link } from "@/components/site-theme";
 import { checkoutHref, dropStateLabels, type DropSummary } from "@/lib/public/checkout";
@@ -122,7 +122,7 @@ export function VisitSection({ drops = [], today, preview = false }: { drops?: D
         {branch.hoursLabel && <div className="opening-hours"><span className="location-detail-line"><Clock size={16} strokeWidth={1.5} aria-hidden />Opening hours</span><span>{branch.hoursLabel}</span></div>}
         {(branch.mapUrl || !preview) && <div className="visit-actions">
           {branch.mapUrl && <Directions href={branch.mapUrl} name="Makalipie Cebu" />}
-          {!preview && <Link href="/order" className="brand-button">Order in Cebu <ArrowUpRight size={17} aria-hidden /></Link>}
+          {!preview && <Link href="/order" className="brand-button quiet-on-mobile">Order now <ArrowRight size={17} aria-hidden /></Link>}
         </div>}
       </div>
     </article>)}

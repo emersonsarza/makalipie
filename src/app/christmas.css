@@ -27,8 +27,7 @@ html[data-site-theme="christmas"] .site-shell {
 }
 
 html[data-site-theme="christmas"] .site-shell {
-  .brand-button:not(.outline-button):not(.brand-button-secondary):not(:disabled),
-  .mobile-category-trigger {
+  .brand-button:not(.outline-button):not(.brand-button-secondary):not(:disabled) {
     background: var(--holiday-red);
     color: var(--brand-white);
     border-color: var(--holiday-red);
@@ -37,7 +36,8 @@ html[data-site-theme="christmas"] .site-shell {
     background: #6f1e17;
     border-color: #6f1e17;
   }
-  .pie-filters button[aria-pressed="true"] {
+  .pie-filters button[aria-pressed="true"],
+  .mobile-category-bar a[aria-current] {
     background: var(--holiday-red);
     border-color: var(--holiday-red);
     color: var(--brand-white);

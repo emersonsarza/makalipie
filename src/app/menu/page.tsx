@@ -13,11 +13,11 @@ import { SiteShell } from "@/components/site-shell";
 const pageMetadata: Metadata = {
   title: "Tarts & Pies Menu in Cebu",
   description:
-    "Browse Makalipie 4-inch pies and larger pre-order sizes. Choose your branch and date to check availability.",
+    "Browse Makalipie 4-inch pies and larger pre-order sizes. Choose your pies, then pick an available date.",
   openGraph: {
     title: "Tarts & Pies Menu in Cebu · Makalipie",
     description:
-      "Browse Makalipie 4-inch pies and larger pre-order sizes. Choose your branch and date to check availability.",
+      "Browse Makalipie 4-inch pies and larger pre-order sizes. Choose your pies, then pick an available date.",
     url: "/menu",
     type: "website",
     locale: "en_PH",
@@ -27,7 +27,7 @@ const pageMetadata: Metadata = {
     card: "summary_large_image",
     title: "Tarts & Pies Menu in Cebu · Makalipie",
     description:
-      "Browse Makalipie 4-inch pies and larger pre-order sizes. Choose your branch and date to check availability.",
+      "Browse Makalipie 4-inch pies and larger pre-order sizes. Choose your pies, then pick an available date.",
   },
   alternates: {
     canonical: "/menu",

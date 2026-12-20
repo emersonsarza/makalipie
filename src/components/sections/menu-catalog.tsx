@@ -4,7 +4,7 @@ import { usePublicShop, ChatLinks } from "@/components/public-shop-provider";
 import { FlippingMenuListings } from "@/components/sections/flipping-menu-listings";
 import { ThemeImage as Image } from "@/components/theme-image";
 import { ThemeLink as Link, useSiteTheme } from "@/components/site-theme";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { MobileMenuCategories } from "@/components/sections/mobile-menu-categories";
 import { groupBySection, type MenuSection } from "@/lib/catalog/sections";
@@ -32,7 +32,7 @@ function PieCard({ item, seasonal }: { item: MenuItem; seasonal: boolean }) {
           sizes="(max-width: 767px) 45vw, (max-width: 1099px) 30vw, 23vw"
         />
         <span className="catalog-photo-action">
-          <ArrowUpRight size={21} aria-hidden />
+          Order <ArrowRight size={16} aria-hidden />
         </span>
       </Link>
       <div className="catalog-title">
@@ -193,11 +193,17 @@ export function MenuCatalog({
           </div>
         </div>
       </div>
-      <div
-        ref={listingsRef}
-        className="menu-listing-region"
-        data-has-categories={groups.length ? "" : undefined}
-      >
+      <div>
+      <MobileMenuCategories
+        preorder={preorder}
+        key={preorder ? "preorder" : "regular"}
+        categories={groups.map(({ section }) => ({
+          id: section.id,
+          name: section.name,
+        }))}
+        regionRef={listingsRef}
+      />
+      <div ref={listingsRef} className="menu-listing-region">
         <FlippingMenuListings
           view={preorder ? "preorder" : "regular"}
           imageSources={sized.flatMap((item) => {
@@ -248,25 +254,17 @@ export function MenuCatalog({
           )}
         </FlippingMenuListings>
       </div>
-      <MobileMenuCategories
-        preorder={preorder}
-        key={preorder ? "preorder" : "regular"}
-        categories={groups.map(({ section }) => ({
-          id: section.id,
-          name: section.name,
-        }))}
-        regionRef={listingsRef}
-      />
+      </div>
       <section className="menu-order-note wrap section-space">
         <div>
           <p className="eyebrow">FROM OUR KITCHEN TO YOUR TABLE</p>
           <h2>Picked your favourites?</h2>
           <p>
-            Choose a branch and date, submit your order, then send the order number through{" "}
+            Choose your pies and a schedule, submit your order, then send the order number through{" "}
             <ChatLinks /> so we can confirm the details.
           </p>
-          <Link href="/order" className="brand-button">
-            Put together your order <ArrowUpRight size={18} aria-hidden />
+          <Link href="/order" className="brand-button quiet-on-mobile">
+            Order now <ArrowRight size={18} aria-hidden />
           </Link>
         </div>
         <div className="menu-order-details">

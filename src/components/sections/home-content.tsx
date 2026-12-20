@@ -27,11 +27,11 @@ export function HomeContent({ shop, items, drops, today, preview }: { shop: Publ
             Small, everyday reasons to make someone’s day.
           </p>
           <div className="hero-actions hero-enter hero-delay-3">
-            <Link href="/menu" className="brand-button">
-              Find your favourite <ArrowUpRight size={19} aria-hidden />
+            <Link href="/order" className="brand-button hero-order">
+              Order now <ArrowRight size={19} aria-hidden />
             </Link>
-            <Link href="/#story" className="text-link">
-              A little about us <ArrowRight size={17} aria-hidden />
+            <Link href="/menu" className="brand-button outline-button">
+              View menu <ArrowUpRight size={19} aria-hidden />
             </Link>
           </div>
           <div className="hero-footnote">
@@ -124,8 +124,8 @@ export function HomeContent({ shop, items, drops, today, preview }: { shop: Publ
               A thank-you. A birthday. Sunday lunch.
               <br />A box of pies says it pretty well.
             </p>
-            <Link href="/order" className="brand-button">
-              Put together a box <Gift data-theme-icon="christmas" size={18} aria-hidden /><ArrowUpRight data-theme-icon="original" size={18} aria-hidden />
+            <Link href="/order" className="brand-button quiet-on-mobile">
+              Order now <Gift data-theme-icon="christmas" size={18} aria-hidden /><ArrowUpRight data-theme-icon="original" size={18} aria-hidden />
             </Link>
             {shop.links.instagramDm && <a
               href={shop.links.instagramDm}
